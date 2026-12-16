@@ -75,9 +75,13 @@ button:disabled{opacity:.6;cursor:default}
 form{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;margin:16px 0;display:grid;gap:18px}
 form.big{padding:24px}
 label{display:grid;gap:6px;font-size:.88rem;font-weight:500;color:var(--muted)}
-input[type=date],input[type=text],textarea{font:inherit;font-size:16px;font-weight:400;color:var(--text);width:100%;min-height:48px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)}
+input[type=date],input[type=text],textarea{font:inherit;font-size:16px;font-weight:400;color:var(--text);width:100%;max-width:100%;min-width:0;display:block;min-height:48px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)}
 input[type=date]:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
 textarea{resize:vertical;min-height:120px}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;margin:0}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0}
+label,form>*,.grp{min-width:0;max-width:100%}
 .grp{display:grid;gap:8px}
 .lbl{font-size:.88rem;font-weight:500;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -99,8 +103,6 @@ tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right}
 .tw.big td{padding:16px 14px}
 .empty{padding:28px 20px;color:var(--muted);text-align:center}
-.del{min-height:36px;padding:6px 12px;font-size:.85rem;color:var(--err);border-radius:10px}
-.del.sure{background:var(--err);color:var(--bg);border-color:var(--err);font-weight:700}
 
 /* classifica */
 #rank td{padding-top:14px;padding-bottom:14px}
@@ -172,7 +174,7 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
     <div class="msg" id="listmsg" role="status"></div>
     <div class="tw">
       <table>
-        <thead><tr><th>Data</th><th>Nome</th><th>Materia</th><th>Turno</th><th></th></tr></thead>
+        <thead><tr><th>Data</th><th>Nome</th><th>Materia</th><th>Turno</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="empty" id="empty">Caricamento…</div>
@@ -204,7 +206,7 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
     <div class="msg" id="dlistmsg" role="status"></div>
     <div class="tw big">
       <table>
-        <thead><tr><th>Data</th><th>Nome</th><th class="num">Punti</th><th></th></tr></thead>
+        <thead><tr><th>Data</th><th>Nome</th><th class="num">Punti</th></tr></thead>
         <tbody id="drows"></tbody>
       </table>
       <div class="empty" id="dempty">Caricamento…</div>
@@ -233,7 +235,7 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
 
 <script>
 const $ = id => document.getElementById(id);
-const NAMES = ["Nour","Gabriel","Elia","Mattia","Mario","Giuseppe","Giorgia","Luca","Alessandro","Pietro","Francesco","Eleonora","Simona","Alessio","Lorenzo","Jahidul","Riccardo","Gabriele","Federica","Gresia","Christian","Sarrica"];
+const NAMES = ["Nour","Gabriel","Elia","Mattia","Mario","Giuseppe","Giorgia","Luca","Pietro","Francesco","Eleonora","Simona","Alessio","Lorenzo","Jahidul","Riccardo","Gabriele","Federica","Gresia","Christian","Sarrica"];
 const TURNS = ["1","2","3","4","5","6","7","8","9","10","ultimo"];
 let db = null, records = [], loaded = false, failed = false, draws = [], dloaded = false, dfailed = false, conds = [], cloaded = false, cfailed = false;
 
@@ -253,7 +255,6 @@ window.addEventListener("hashchange", route); route();
 
 /* ---------- utilità ---------- */
 function say(t, err){ const m = $("msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
-function listSay(t){ const m = $("listmsg"); m.textContent = t; m.className = "msg err"; }
 function today(){ const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 function fmtDate(s){ const p = String(s || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : (s || ""); }
 function turnLabel(n){ return n === "ultimo" ? "ULTIMO" : String(n); }
@@ -300,20 +301,7 @@ function renderList(){
     [fmtDate(r.date), r.name, r.subject, turnLabel(r.number)].forEach(v => {
       const td = document.createElement("td"); td.textContent = v ?? ""; tr.appendChild(td);
     });
-    const td = document.createElement("td"), b = document.createElement("button");
-    b.type = "button"; b.className = "del"; b.textContent = "Elimina";
-    let t;
-    b.onclick = async () => {
-      if (!b.classList.contains("sure")) {
-        b.classList.add("sure"); b.textContent = "Sicuro?";
-        t = setTimeout(() => { b.classList.remove("sure"); b.textContent = "Elimina"; }, 4000);
-        return;
-      }
-      clearTimeout(t); b.disabled = true;
-      try { await del("exams", s.id); $("listmsg").textContent = ""; }
-      catch (err) { b.disabled = false; b.classList.remove("sure"); b.textContent = "Elimina"; listSay("Eliminazione non riuscita: forse non hai il permesso."); }
-    };
-    td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+    tb.appendChild(tr);
   });
   $("count").textContent = records.length ? "(totale: " + records.length + ")" : "";
   $("empty").textContent = failed ? "Lettura delle registrazioni non riuscita." : (loaded ? "Nessuna registrazione per ora." : "Caricamento…");
@@ -349,20 +337,7 @@ function renderDraws(){
     [[fmtDate(r.date), ""], [r.name, ""], ["+0,3", "num"]].forEach(([v, c]) => {
       const td = document.createElement("td"); td.textContent = v ?? ""; if (c) td.className = c; tr.appendChild(td);
     });
-    const td = document.createElement("td"), b = document.createElement("button");
-    b.type = "button"; b.className = "del"; b.textContent = "Elimina";
-    let t;
-    b.onclick = async () => {
-      if (!b.classList.contains("sure")) {
-        b.classList.add("sure"); b.textContent = "Sicuro?";
-        t = setTimeout(() => { b.classList.remove("sure"); b.textContent = "Elimina"; }, 4000);
-        return;
-      }
-      clearTimeout(t); b.disabled = true;
-      try { await del("draws", s.id); $("dlistmsg").textContent = ""; }
-      catch (err) { b.disabled = false; b.classList.remove("sure"); b.textContent = "Elimina"; const m = $("dlistmsg"); m.textContent = "Eliminazione non riuscita: forse non hai il permesso."; m.className = "msg err"; }
-    };
-    td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+    tb.appendChild(tr);
   });
   $("dcount").textContent = draws.length ? "(totale: " + draws.length + ")" : "";
   $("dempty").textContent = dfailed ? "Lettura dei sorteggi non riuscita." : (dloaded ? "Nessun sorteggio per ora." : "Caricamento…");
@@ -431,11 +406,6 @@ function errText(e){ console.error("Supabase:", e); return (e && (e.message || e
 async function add(table, row){
   const { error } = await db.from(table).insert(row);
   if (error) throw error;
-}
-async function del(table, id){
-  const { data, error } = await db.from(table).delete().eq("id", id).select();
-  if (error) throw error;
-  if (!data || !data.length) throw new Error("not allowed");
 }
 // adatta le righe di Supabase al formato usato dal resto della pagina
 function wrap(table, rows){
