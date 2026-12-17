@@ -149,8 +149,8 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
       <li class="up"><b>+2</b><span>1° turno</span></li>
       <li class="up"><b>+1</b><span>2° turno</span></li>
       <li class="zero"><b>0</b><span>dal 3° al 10° turno</span></li>
-      <li class="down"><b>−0,3</b><span>ultimo turno</span></li>
-      <li class="up"><b>+0,3</b><span>sorteggio</span></li>
+      <li class="down"><b>−0,7</b><span>ultimo turno</span></li>
+      <li class="up"><b>+0,7</b><span>sorteggio</span></li>
     </ul>
     <p class="note">In classifica contano solo le ultime 5 interrogazioni di ciascuno.</p>
   </section>
@@ -191,11 +191,11 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
       </table>
       <div class="empty" id="rankempty">Caricamento…</div>
     </div>
-    <div class="hint">1° turno: 2 · 2° turno: 1 · dal 3° al 10°: 0 · ULTIMO TURNO: −0,3. "Interr." indica quante interrogazioni sono state contate (massimo 5). Ogni sorteggio aggiunge +0,3.</div>
+    <div class="hint">1° turno: 2 · 2° turno: 1 · dal 3° al 10°: 0 · ULTIMO TURNO: −0,7. "Interr." indica quante interrogazioni sono state contate (massimo 5). Ogni sorteggio aggiunge +0,7.</div>
   </section>
   <section id="v-sorteggio" hidden>
     <h1>Registro sorteggi</h1>
-    <p class="sub">Scegli il nome del sorteggiato e scrivi la data. A ogni nome aggiunto si sommano automaticamente +0,3 punti in classifica.</p>
+    <p class="sub">Scegli il nome del sorteggiato e scrivi la data. A ogni nome aggiunto si sommano automaticamente +0,7 punti in classifica.</p>
     <form id="dform" class="big">
       <div class="grp"><span class="lbl">Nome</span><div class="chips" id="dnames"></div></div>
       <label>Data<input id="ddate" type="date" required></label>
@@ -258,7 +258,7 @@ function say(t, err){ const m = $("msg"); m.textContent = t; m.className = "msg"
 function today(){ const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 function fmtDate(s){ const p = String(s || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : (s || ""); }
 function turnLabel(n){ return n === "ultimo" ? "ULTIMO" : String(n); }
-function tenths(n){ if (n === 1) return 20; if (n === 2) return 10; if (n === "ultimo") return -3; return 0; }
+function tenths(n){ if (n === 1) return 20; if (n === 2) return 10; if (n === "ultimo") return -7; return 0; }
 function fmtPts(t){ return (t/10).toLocaleString("it-IT", {minimumFractionDigits:1, maximumFractionDigits:1}); }
 
 function chip(container, group, value, text){
@@ -315,7 +315,7 @@ function renderRank(){
   records.forEach(s => { const r = s.data(); if (by[r.name]) by[r.name].push(r); });
   const rows = NAMES.map(n => {
     const last5 = by[n].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
-    return { name: n, count: last5.length, pts: last5.reduce((s, r) => s + tenths(r.number), 0) + bonus[n] * 3 };
+    return { name: n, count: last5.length, pts: last5.reduce((s, r) => s + tenths(r.number), 0) + bonus[n] * 7 };
   }).sort((a, b) => b.pts - a.pts || b.count - a.count || a.name.localeCompare(b.name, "it"));
   const tb = $("rank"); tb.textContent = "";
   let pos = 0, prev = null;
@@ -334,7 +334,7 @@ function renderDraws(){
   const tb = $("drows"); tb.textContent = "";
   draws.forEach(s => {
     const r = s.data(), tr = document.createElement("tr");
-    [[fmtDate(r.date), ""], [r.name, ""], ["+0,3", "num"]].forEach(([v, c]) => {
+    [[fmtDate(r.date), ""], [r.name, ""], ["+0,7", "num"]].forEach(([v, c]) => {
       const td = document.createElement("td"); td.textContent = v ?? ""; if (c) td.className = c; tr.appendChild(td);
     });
     tb.appendChild(tr);
@@ -391,7 +391,7 @@ dform.onsubmit = async e => {
   $("dsave").disabled = true; dsay("Salvataggio in corso…");
   try {
     await add("draws", { name, date });
-    dform.reset(); $("ddate").value = today(); dsay("Aggiunto: " + name + " (+0,3 punti).");
+    dform.reset(); $("ddate").value = today(); dsay("Aggiunto: " + name + " (+0,7 punti).");
   } catch (err) {
     dsay("Salvataggio non riuscito: " + errText(err), true);
   } finally { $("dsave").disabled = false; }
