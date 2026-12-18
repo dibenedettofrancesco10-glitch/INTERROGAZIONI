@@ -248,6 +248,8 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
 const $ = id => document.getElementById(id);
 /* punteggi iniziali, in centesimi (si sommano ai punti delle interrogazioni e dei sorteggi) */
 const INITIAL = {"Riccardo":1055,"Pietro":910,"Jahidul":774,"Giglio":486,"Elia":468,"Christian":448,"Dibe":444,"Mattia":435,"Nasta":434,"Federica":385,"Nour":346,"Mario":283,"Eleonora":260,"Luca":158,"Giuseppe":146,"Giorgia":146,"Gresia":131,"Simona":131,"Gabriel":76,"Giampapa":-8};
+/* interrogazioni già fatte all'inizio (si sommano a quelle registrate sul sito) */
+const INITIAL_COUNT = {"Riccardo":7,"Pietro":7,"Jahidul":6,"Giglio":5,"Elia":5,"Christian":5,"Dibe":7,"Mattia":6,"Nasta":7,"Federica":5,"Nour":6,"Mario":4,"Eleonora":5,"Luca":6,"Giuseppe":5,"Giorgia":4,"Gresia":5,"Simona":5,"Gabriel":4,"Giampapa":4};
 const NAMES = Object.keys(INITIAL).sort((a, b) => a.localeCompare(b, "it"));
 const TURNS = ["1","2","3","4","5","6","7","8","9","10"];
 /* punti per turno, in centesimi (indice = numero del turno) */
@@ -332,7 +334,7 @@ function renderRank(){
   records.forEach(s => { const r = s.data(); if (by[r.name]) by[r.name].push(r); });
   const rows = NAMES.map(n => {
     const all = by[n];
-    return { name: n, count: all.length, pts: INITIAL[n] + all.reduce((s, r) => s + cents(r.number), 0) + bonus[n] * DRAW_PTS };
+    return { name: n, count: INITIAL_COUNT[n] + all.length, pts: INITIAL[n] + all.reduce((s, r) => s + cents(r.number), 0) + bonus[n] * DRAW_PTS };
   }).sort((a, b) => b.pts - a.pts || b.count - a.count || a.name.localeCompare(b.name, "it"));
   const tb = $("rank"); tb.textContent = "";
   let pos = 0, prev = null;
