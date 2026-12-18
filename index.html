@@ -205,9 +205,10 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
   </section>
   <section id="v-sorteggio" hidden>
     <h1>Registro sorteggi</h1>
-    <p class="sub">Scegli il nome del sorteggiato e scrivi la data. A ogni nome aggiunto si sommano automaticamente +0,7 punti in classifica.</p>
+    <p class="sub">Scegli il nome del sorteggiato, scrivi la materia e la data. A ogni nome aggiunto si sommano automaticamente +0,7 punti in classifica.</p>
     <form id="dform" class="big">
       <div class="grp"><span class="lbl">Nome</span><div class="chips" id="dnames"></div></div>
+      <label>Materia<input id="dsubject" type="text" maxlength="40" required placeholder="es. Inglese"></label>
       <label>Data<input id="ddate" type="date" required></label>
       <button type="submit" class="primary" id="dsave">Aggiungi</button>
       <div class="msg" id="dmsg" role="status"></div>
@@ -216,7 +217,7 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
     <div class="msg" id="dlistmsg" role="status"></div>
     <div class="tw big">
       <table>
-        <thead><tr><th>Data</th><th>Nome</th><th class="num">Punti</th></tr></thead>
+        <thead><tr><th>Data</th><th>Nome</th><th>Materia</th><th class="num">Punti</th></tr></thead>
         <tbody id="drows"></tbody>
       </table>
       <div class="empty" id="dempty">Caricamento…</div>
@@ -247,9 +248,9 @@ td.pos span{display:inline-grid;place-items:center;min-width:32px;height:32px;bo
 <script>
 const $ = id => document.getElementById(id);
 /* punteggi iniziali, in centesimi (si sommano ai punti delle interrogazioni e dei sorteggi) */
-const INITIAL = {"Riccardo":1055,"Pietro":910,"Jahidul":774,"Giglio":486,"Elia":468,"Christian":448,"Dibe":444,"Mattia":435,"Nasta":434,"Federica":385,"Nour":346,"Mario":283,"Eleonora":260,"Luca":158,"Giuseppe":146,"Giorgia":146,"Gresia":131,"Simona":131,"Gabriel":76,"Giampapa":-8};
+const INITIAL = {"Riccardo":1055,"Pietro":910,"Jahidul":774,"Giglio":286,"Elia":468,"Christian":448,"Dibe":444,"Mattia":435,"Nasta":434,"Federica":385,"Nour":346,"Mario":283,"Eleonora":260,"Luca":255,"Giuseppe":146,"Giorgia":146,"Gresia":131,"Simona":131,"Gabriel":76,"Giampapa":-8};
 /* interrogazioni già fatte all'inizio (si sommano a quelle registrate sul sito) */
-const INITIAL_COUNT = {"Riccardo":7,"Pietro":7,"Jahidul":6,"Giglio":5,"Elia":5,"Christian":5,"Dibe":7,"Mattia":6,"Nasta":7,"Federica":5,"Nour":6,"Mario":4,"Eleonora":5,"Luca":6,"Giuseppe":5,"Giorgia":4,"Gresia":5,"Simona":5,"Gabriel":4,"Giampapa":4};
+const INITIAL_COUNT = {"Riccardo":7,"Pietro":7,"Jahidul":6,"Giglio":4,"Elia":5,"Christian":5,"Dibe":7,"Mattia":6,"Nasta":7,"Federica":5,"Nour":6,"Mario":4,"Eleonora":5,"Luca":6,"Giuseppe":5,"Giorgia":4,"Gresia":5,"Simona":5,"Gabriel":4,"Giampapa":4};
 const NAMES = Object.keys(INITIAL).sort((a, b) => a.localeCompare(b, "it"));
 const TURNS = ["1","2","3","4","5","6","7","8","9","10"];
 /* punti per turno, in centesimi (indice = numero del turno) */
@@ -353,7 +354,7 @@ function renderDraws(){
   const tb = $("drows"); tb.textContent = "";
   draws.forEach(s => {
     const r = s.data(), tr = document.createElement("tr");
-    [[fmtDate(r.date), ""], [r.name, ""], ["+0,7", "num"]].forEach(([v, c]) => {
+    [[fmtDate(r.date), ""], [r.name, ""], [r.subject || "–", ""], ["+0,7", "num"]].forEach(([v, c]) => {
       const td = document.createElement("td"); td.textContent = v ?? ""; if (c) td.className = c; tr.appendChild(td);
     });
     tb.appendChild(tr);
@@ -403,13 +404,13 @@ $("ddate").value = today();
 function dsay(t, err){ const m = $("dmsg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
 dform.onsubmit = async e => {
   e.preventDefault();
-  const sn = dform.querySelector('input[name="dstudent"]:checked'), date = $("ddate").value;
-  if (!sn || !date) return dsay("Scegli un nome e scrivi la data.", true);
+  const sn = dform.querySelector('input[name="dstudent"]:checked'), date = $("ddate").value, subject = $("dsubject").value.trim();
+  if (!sn || !date || !subject) return dsay("Scegli un nome e compila materia e data.", true);
   if (!db) return dsay("Database non disponibile: verifica di aver effettuato l'accesso e ricarica la pagina.", true);
   const name = sn.value;
   $("dsave").disabled = true; dsay("Salvataggio in corso…");
   try {
-    await add("draws", { name, date });
+    await add("draws", { name, date, subject });
     dform.reset(); $("ddate").value = today(); dsay("Aggiunto: " + name + " (+0,7 punti).");
   } catch (err) {
     dsay("Salvataggio non riuscito: " + errText(err), true);
